@@ -2,18 +2,16 @@ package config
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
+	"path/filepath"
 )
 
 const configFileName = ".gatorconfig.json"
 
 type Config struct {
-	DbURL             string `json:"db_url"`
-	Current_user_name string `json:"current_user_name"`
+	DBURL           string `json:"db_url"`
+	CurrentUserName string `json:"current_user_name"`
 }
-
-var start_config Config
 
 func Read() (Config, error) {
 	path, err := getConfigFilePath()
@@ -24,24 +22,20 @@ func Read() (Config, error) {
 	// spacific reads or performence
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return Config{}, fmt.Errorf("read config %s: %w", path, err)
+		return Config{}, err
 	}
 
-	err = json.Unmarshal(data, &start_config)
-	if err != nil {
-		return Config{}, nil
+	var cfg Config
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return Config{}, err
 	}
 
-	return Config{}, nil
+	return cfg, nil
 }
 
-func (c *Config) SetUser() error {
-	c.Current_user_name = "user"
-	if err := write(*c); err != nil {
-		return err
-	}
-
-	return nil
+func (c *Config) SetUser(name string) error {
+	c.CurrentUserName = name
+	return write(*c)
 }
 
 func getConfigFilePath() (string, error) {
@@ -49,20 +43,19 @@ func getConfigFilePath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	configFilePath := path + configFileName
+	configFilePath := filepath.Join(path, configFileName)
 
 	return configFilePath, nil
 }
 
 func write(cfg Config) error {
+	path, err := getConfigFilePath()
+	if err != nil {
+		return err
+	}
 	bytesCFG, err := json.Marshal(cfg)
 	if err != nil {
 		return err
 	}
-	err = os.WriteFile(configFileName, bytesCFG, 0644)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return os.WriteFile(path, bytesCFG, 0644)
 }
