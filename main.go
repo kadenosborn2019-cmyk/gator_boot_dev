@@ -4,7 +4,10 @@ import (
 	"log"
 	"os"
 
+	"database/sql"
 	"github.com/kadenosborn2019-cmyk/gator/internal/config"
+	"github.com/kadenosborn2019-cmyk/gator/internal/database"
+	_ "github.com/lib/pq"
 )
 
 type state struct {
