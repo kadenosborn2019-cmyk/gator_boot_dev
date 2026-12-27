@@ -12,22 +12,36 @@ import (
 
 type state struct {
 	cfg *config.Config
+	db  *database.Queries
 }
 
 func main() {
-	data, err := config.Read()
+	cfg, err := config.Read()
 	if err != nil {
 		log.Fatalf("error reading config: %v", err)
 	}
 
-	mainState := &state{
-		cfg: &data,
+	db, err := sql.Open("postgres", cfg.DBURL)
+	if err != nil {
+		log.Fatalf("error connecting to db: %v", err)
+	}
+	defer db.Close()
+	dbQuerries := database.New(db)
+
+	programState := &state{
+		db:  dbQuerries,
+		cfg: &cfg,
 	}
 
 	cmds := commands{
 		registerdCommands: make(map[string]func(*state, command) error),
 	}
+
 	cmds.register("login", handlerLogin)
+	cmds.register("register", handlerRegister)
+	cmds.register("reset", handlerReset)
+	cmds.register("users", handlerListUsers)
+	cmds.register("agg", agg)
 
 	if len(os.Args) < 2 {
 		log.Fatal("Usage: cli <command> [args...]")
@@ -36,7 +50,7 @@ func main() {
 	cmdName := os.Args[1]
 	cmdArgs := os.Args[2:]
 
-	err = cmds.run(mainState, command{name: cmdName, args: cmdArgs})
+	err = cmds.run(programState, command{Name: cmdName, Args: cmdArgs})
 	if err != nil {
 		log.Fatal(err)
 	}

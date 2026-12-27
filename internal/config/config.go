@@ -13,14 +13,19 @@ type Config struct {
 	CurrentUserName string `json:"current_user_name"`
 }
 
+func (c *Config) SetUser(name string) error {
+	c.CurrentUserName = name
+	return write(*c)
+}
+
 func Read() (Config, error) {
-	path, err := getConfigFilePath()
+	fullPath, err := getConfigFilePath()
 	if err != nil {
 		return Config{}, err
 	}
 	// started slirping for quick implementation will change when needed for
 	// spacific reads or performence
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(fullPath)
 	if err != nil {
 		return Config{}, err
 	}
@@ -33,23 +38,18 @@ func Read() (Config, error) {
 	return cfg, nil
 }
 
-func (c *Config) SetUser(name string) error {
-	c.CurrentUserName = name
-	return write(*c)
-}
-
 func getConfigFilePath() (string, error) {
-	path, err := os.UserHomeDir()
+	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	configFilePath := filepath.Join(path, configFileName)
+	configFilePath := filepath.Join(home, configFileName)
 
 	return configFilePath, nil
 }
 
 func write(cfg Config) error {
-	path, err := getConfigFilePath()
+	fullPath, err := getConfigFilePath()
 	if err != nil {
 		return err
 	}
@@ -57,5 +57,5 @@ func write(cfg Config) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, bytesCFG, 0644)
+	return os.WriteFile(fullPath, bytesCFG, 0644)
 }
